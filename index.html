@@ -1,0 +1,856 @@
+<meta charset="utf-8">
+<title>TestDriveR — Δίπλωμα από το 1989</title>
+<meta name="description" content="Η νέα γενιά προετοιμασίας για το δίπλωμα οδήγησης. Επίσημα τεστ, σήματα ΚΟΚ, θεωρία και προσομοίωση εξέτασης — για κάθε κατηγορία.">
+<style>
+  :root {
+    /* neutrals — concrete, cool-warm bias */
+    --bg:        #F3F2ED;
+    --bg-2:      #EAE8E1;
+    --surface:   #FFFFFF;
+    --line:      #DCD9D0;
+    --ink:       #17181C;
+    --ink-2:     #4A4C54;
+    --ink-3:     #7C7E86;
+    /* signage palette */
+    --signal:    #FFBE0A;   /* road-marking / warning yellow — the accent */
+    --signal-ink:#231A00;
+    --reg-blue:  #2F63EB;   /* mandatory-sign blue */
+    --go:        #159A55;   /* correct */
+    --stop:      #DC3A2F;   /* prohibition red / incorrect */
+    --asphalt:   #14161B;
+
+    --radius:    14px;
+    --radius-sm: 9px;
+    --maxw:      1160px;
+    --shadow:    0 1px 2px rgba(20,22,27,.06), 0 12px 34px -18px rgba(20,22,27,.28);
+    --shadow-lg: 0 2px 6px rgba(20,22,27,.08), 0 40px 80px -40px rgba(20,22,27,.45);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:      #101216;
+      --bg-2:    #171A20;
+      --surface: #1A1D24;
+      --line:    #2A2E38;
+      --ink:     #F2F1EC;
+      --ink-2:   #B8BAC2;
+      --ink-3:   #82858F;
+      --signal:  #FFC734;
+      --reg-blue:#5B8BFF;
+      --go:      #33C77C;
+      --stop:    #FF5B4E;
+      --shadow:  0 1px 2px rgba(0,0,0,.5), 0 14px 40px -20px rgba(0,0,0,.7);
+      --shadow-lg:0 2px 6px rgba(0,0,0,.55), 0 50px 90px -45px rgba(0,0,0,.85);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg:#F3F2ED; --bg-2:#EAE8E1; --surface:#FFFFFF; --line:#DCD9D0;
+    --ink:#17181C; --ink-2:#4A4C54; --ink-3:#7C7E86;
+    --signal:#FFBE0A; --reg-blue:#2F63EB; --go:#159A55; --stop:#DC3A2F;
+    --shadow:0 1px 2px rgba(20,22,27,.06), 0 12px 34px -18px rgba(20,22,27,.28);
+    --shadow-lg:0 2px 6px rgba(20,22,27,.08), 0 40px 80px -40px rgba(20,22,27,.45);
+  }
+  :root[data-theme="dark"] {
+    --bg:#101216; --bg-2:#171A20; --surface:#1A1D24; --line:#2A2E38;
+    --ink:#F2F1EC; --ink-2:#B8BAC2; --ink-3:#82858F;
+    --signal:#FFC734; --reg-blue:#5B8BFF; --go:#33C77C; --stop:#FF5B4E;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 14px 40px -20px rgba(0,0,0,.7);
+    --shadow-lg:0 2px 6px rgba(0,0,0,.55), 0 50px 90px -45px rgba(0,0,0,.85);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  h1,h2,h3 { text-wrap: balance; margin: 0; letter-spacing: -.02em; line-height: 1.05; }
+  p { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  img, svg { display: block; max-width: 100%; }
+
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-3); font-weight: 600;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::before {
+    content:""; width: 26px; height: 3px; border-radius: 2px;
+    background: repeating-linear-gradient(90deg, var(--signal) 0 7px, transparent 7px 12px);
+  }
+
+  /* ---------- NAV ---------- */
+  header.nav {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner { display: flex; align-items: center; gap: 22px; height: 66px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -.03em; font-size: 20px; }
+  .brand .mark {
+    width: 34px; height: 34px; border-radius: 9px; flex: none;
+    background: var(--asphalt); display: grid; place-items: center;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .brand .mark svg { width: 22px; height: 22px; }
+  .brand b { color: var(--signal); }
+  nav.links { display: flex; gap: 4px; margin-left: 8px; }
+  nav.links a {
+    padding: 8px 13px; border-radius: 8px; font-size: 15px; font-weight: 550;
+    color: var(--ink-2); transition: background .15s, color .15s;
+  }
+  nav.links a:hover { background: var(--bg-2); color: var(--ink); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .seg {
+    display: inline-flex; background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .seg button {
+    font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .04em;
+    border: 0; background: transparent; color: var(--ink-3);
+    padding: 5px 9px; border-radius: 6px; cursor: pointer; font-family: var(--mono);
+  }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--bg-2); color: var(--ink-2); cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .icon-btn:hover { color: var(--ink); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px; justify-content: center;
+    font: inherit; font-weight: 700; font-size: 15px; letter-spacing: -.01em;
+    padding: 11px 20px; border-radius: 10px; cursor: pointer; border: 1px solid transparent;
+    transition: transform .12s ease, box-shadow .2s, background .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--signal); color: var(--signal-ink); box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--signal) 70%, transparent); }
+  .btn-primary:hover { box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--signal) 75%, transparent); }
+  .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow); }
+  .btn-ghost:hover { border-color: var(--ink-3); }
+  .btn-dark { background: var(--asphalt); color: #fff; }
+  .nav-toggle { display: none; }
+
+  /* ---------- HERO ---------- */
+  .hero { position: relative; padding: 70px 0 78px; overflow: hidden; }
+  .hero::before {
+    content:""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(60% 50% at 12% 0%, color-mix(in srgb, var(--signal) 20%, transparent), transparent 70%),
+      radial-gradient(50% 60% at 100% 20%, color-mix(in srgb, var(--reg-blue) 16%, transparent), transparent 70%);
+    opacity: .8;
+  }
+  .hero-grid {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: 1.05fr .95fr; gap: 54px; align-items: center;
+  }
+  .hero h1 { font-size: clamp(40px, 5.6vw, 68px); font-weight: 850; margin: 18px 0 0; }
+  .hero h1 .hl { position: relative; white-space: nowrap; }
+  .hero h1 .hl::after {
+    content:""; position: absolute; left: -2px; right: -2px; bottom: .06em; height: .34em; z-index: -1;
+    background: var(--signal); border-radius: 3px; transform: rotate(-1deg);
+  }
+  .hero .lede { margin-top: 22px; font-size: 19px; color: var(--ink-2); max-width: 30ch; }
+  .hero-cta { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-note { margin-top: 18px; font-size: 14px; color: var(--ink-3); display: flex; align-items: center; gap: 9px; }
+  .hero-note svg { color: var(--go); flex: none; }
+
+  /* ---------- QUIZ CARD ---------- */
+  .quiz {
+    position: relative; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 20px; box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .quiz-top {
+    display: flex; align-items: center; gap: 12px; padding: 15px 18px;
+    border-bottom: 1px solid var(--line); background: var(--bg-2);
+  }
+  .quiz-top .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--go); box-shadow: 0 0 0 4px color-mix(in srgb, var(--go) 22%, transparent); }
+  .quiz-top .label { font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  .quiz-top .qnum { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .quiz-progress { height: 4px; background: var(--bg-2); }
+  .quiz-progress > i { display: block; height: 100%; background: var(--signal); transition: width .4s cubic-bezier(.4,0,.2,1); }
+  .quiz-body { padding: 22px 22px 24px; }
+  .quiz-scene { display: flex; gap: 18px; align-items: center; }
+  .sign-stage {
+    width: 118px; height: 118px; flex: none; border-radius: 14px; background: var(--bg-2);
+    display: grid; place-items: center; border: 1px solid var(--line);
+  }
+  .sign-stage svg { width: 90px; height: 90px; }
+  .quiz-q { font-size: 18px; font-weight: 650; line-height: 1.35; letter-spacing: -.01em; }
+  .quiz-code { font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 7px; }
+  .opts { display: grid; gap: 9px; margin-top: 18px; }
+  .opt {
+    display: flex; align-items: center; gap: 13px; text-align: left; width: 100%;
+    padding: 13px 15px; border-radius: 11px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: 15.5px; font-weight: 500;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--ink-3); transform: translateX(2px); }
+  .opt:disabled { cursor: default; }
+  .opt .key {
+    width: 27px; height: 27px; flex: none; border-radius: 7px; display: grid; place-items: center;
+    background: var(--bg-2); font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink-2);
+    transition: background .15s, color .15s;
+  }
+  .opt .mark-i { margin-left: auto; opacity: 0; transition: opacity .2s; }
+  .opt.correct { border-color: var(--go); background: color-mix(in srgb, var(--go) 12%, var(--surface)); }
+  .opt.correct .key { background: var(--go); color: #fff; }
+  .opt.correct .mark-i { opacity: 1; color: var(--go); }
+  .opt.wrong { border-color: var(--stop); background: color-mix(in srgb, var(--stop) 12%, var(--surface)); }
+  .opt.wrong .key { background: var(--stop); color: #fff; }
+  .opt.wrong .mark-i { opacity: 1; color: var(--stop); }
+  .quiz-foot { margin-top: 18px; min-height: 46px; display: flex; align-items: center; gap: 12px; }
+  .verdict { font-size: 14.5px; font-weight: 600; display: none; align-items: center; gap: 8px; }
+  .verdict.show { display: flex; }
+  .verdict.ok { color: var(--go); }
+  .verdict.no { color: var(--stop); }
+  .verdict small { display: block; color: var(--ink-2); font-weight: 400; font-size: 13px; }
+  .next-btn { margin-left: auto; }
+  .quiz-score { position: absolute; bottom: 14px; right: 16px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 600; }
+
+  /* ---------- STRIP / MARQUEE ---------- */
+  .strip { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--asphalt); overflow: hidden; }
+  .strip-track { display: flex; gap: 46px; padding: 15px 0; width: max-content; animation: slide 34s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .strip-track { animation: none; } }
+  .strip-track span { color: #C9CBD2; font-family: var(--mono); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 46px; white-space: nowrap; }
+  .strip-track span::after { content:""; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); }
+
+  /* ---------- SECTIONS ---------- */
+  section { padding: 92px 0; }
+  .sec-head { max-width: 640px; margin-bottom: 42px; }
+  .sec-head h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 820; margin-top: 16px; }
+  .sec-head p { margin-top: 16px; color: var(--ink-2); font-size: 18px; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 24px; box-shadow: var(--shadow); position: relative; }
+  .stat::before { content:""; position: absolute; left: 24px; top: 0; width: 34px; height: 4px; background: var(--signal); border-radius: 0 0 3px 3px; }
+  .stat .num { font-size: 42px; font-weight: 850; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .stat .lbl { color: var(--ink-2); font-size: 15px; margin-top: 4px; }
+
+  /* categories */
+  #categories { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .cat {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; box-shadow: var(--shadow); cursor: pointer; position: relative; overflow: hidden;
+    transition: transform .15s, border-color .15s, box-shadow .2s;
+  }
+  .cat:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--signal) 55%, var(--line)); box-shadow: var(--shadow-lg); }
+  .cat .badge {
+    width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center;
+    font-weight: 850; font-size: 22px; color: #fff; letter-spacing: -.03em; margin-bottom: 16px;
+    font-family: var(--mono);
+  }
+  .cat h3 { font-size: 18px; font-weight: 720; }
+  .cat p { margin-top: 5px; color: var(--ink-3); font-size: 14px; }
+  .cat .go { margin-top: 16px; font-size: 13px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+  .cat:hover .go { color: var(--ink); }
+  .cat .go svg { transition: transform .15s; }
+  .cat:hover .go svg { transform: translateX(3px); }
+
+  /* theory / signs explorer */
+  .theory-grid { display: grid; grid-template-columns: 250px 1fr; gap: 34px; align-items: start; }
+  .theory-tabs { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 86px; }
+  .theory-tabs button {
+    display: flex; align-items: center; gap: 13px; text-align: left; font: inherit; font-size: 15.5px; font-weight: 600;
+    padding: 13px 15px; border-radius: 11px; border: 1px solid transparent; background: transparent; color: var(--ink-2); cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .theory-tabs button .ti { width: 34px; height: 34px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--bg-2); border: 1px solid var(--line); }
+  .theory-tabs button .ti svg { width: 22px; height: 22px; }
+  .theory-tabs button:hover { background: var(--bg-2); color: var(--ink); }
+  .theory-tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow); }
+  .theory-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 30px; box-shadow: var(--shadow); min-height: 320px; }
+  .theory-panel h3 { font-size: 22px; font-weight: 780; }
+  .theory-panel > p { margin-top: 10px; color: var(--ink-2); max-width: 60ch; }
+  .signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; margin-top: 26px; }
+  .sign-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 12px; text-align: center; background: var(--bg); transition: border-color .15s, transform .12s; }
+  .sign-card:hover { border-color: var(--ink-3); transform: translateY(-3px); }
+  .sign-card svg { width: 62px; height: 62px; margin: 0 auto 12px; }
+  .sign-card .sn { font-size: 13.5px; font-weight: 650; line-height: 1.3; }
+  .sign-card .sc { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-top: 4px; letter-spacing: .06em; }
+
+  /* test types */
+  #tests { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .tt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .tt {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+  }
+  .tt.feat { border-color: color-mix(in srgb, var(--signal) 60%, var(--line)); }
+  .tt .tag { position: absolute; top: 0; right: 0; background: var(--signal); color: var(--signal-ink); font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px; border-radius: 0 0 0 10px; }
+  .tt .tt-ico { width: 46px; height: 46px; border-radius: 11px; background: var(--bg-2); border: 1px solid var(--line); display: grid; place-items: center; margin-bottom: 16px; }
+  .tt h3 { font-size: 21px; font-weight: 760; }
+  .tt p { margin-top: 9px; color: var(--ink-2); font-size: 15.5px; }
+  .tt ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+  .tt li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--ink-2); }
+  .tt li svg { color: var(--go); flex: none; margin-top: 3px; }
+  .tt .tt-foot { margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .tt .tt-foot .meta { font-family: var(--mono); font-size: 13px; color: var(--ink-3); font-weight: 600; }
+
+  /* features */
+  .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .fcard { padding: 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  .fcard .fi { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--reg-blue) 14%, var(--surface)); color: var(--reg-blue); margin-bottom: 16px; }
+  .fcard h3 { font-size: 18px; font-weight: 720; }
+  .fcard p { margin-top: 8px; color: var(--ink-2); font-size: 15px; }
+
+  /* CTA band */
+  .cta-band { background: var(--asphalt); color: #fff; border-radius: 22px; padding: 56px; position: relative; overflow: hidden; box-shadow: var(--shadow-lg); }
+  .cta-band::before {
+    content:""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(115deg, transparent 0 60px, rgba(255,190,10,.05) 60px 62px);
+    pointer-events: none;
+  }
+  .cta-band .lane { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(90deg, var(--signal) 0 40px, transparent 40px 74px); opacity: .9; }
+  .cta-band h2 { font-size: clamp(28px, 3.6vw, 42px); font-weight: 830; max-width: 18ch; position: relative; }
+  .cta-band p { margin-top: 16px; color: #C9CBD2; font-size: 18px; max-width: 46ch; position: relative; }
+  .cta-band .row { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; position: relative; }
+  .store { display: inline-flex; align-items: center; gap: 11px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; padding: 11px 18px; border-radius: 12px; font-weight: 600; }
+  .store small { display: block; font-size: 11px; color: #9EA1AB; letter-spacing: .04em; }
+  .store b { font-size: 15px; }
+
+  /* footer */
+  footer { padding: 64px 0 40px; border-top: 1px solid var(--line); }
+  .foot-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 34px; }
+  footer h4 { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; margin: 0 0 16px; }
+  footer .fcol a { display: block; color: var(--ink-2); padding: 5px 0; font-size: 15px; }
+  footer .fcol a:hover { color: var(--ink); }
+  footer .about p { color: var(--ink-2); font-size: 15px; margin-top: 14px; max-width: 34ch; }
+  .foot-bottom { margin-top: 46px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; color: var(--ink-3); font-size: 14px; }
+
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.3,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 940px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .cat-grid { grid-template-columns: repeat(2, 1fr); }
+    .theory-grid { grid-template-columns: 1fr; }
+    .theory-tabs { flex-direction: row; overflow-x: auto; position: static; padding-bottom: 6px; }
+    .theory-tabs button { flex: none; }
+    .tt-grid { grid-template-columns: 1fr; }
+    .feat-grid { grid-template-columns: 1fr; }
+    .foot-grid { grid-template-columns: 1fr 1fr; }
+    nav.links, .nav-desktop-only { display: none; }
+    .nav-toggle { display: grid; }
+  }
+  @media (max-width: 560px) {
+    section { padding: 64px 0; }
+    .stats, .cat-grid, .foot-grid { grid-template-columns: 1fr; }
+    .quiz-scene { flex-direction: column; align-items: flex-start; }
+    .cta-band { padding: 36px 26px; }
+    .hero { padding: 44px 0 54px; }
+  }
+</style>
+
+<!-- ===================== NAV ===================== -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="TestDriveR">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-5.2A3 3 0 0 1 8.46 8h7.08a3 3 0 0 1 2.86 1.8L20 15" stroke="#FFBE0A" stroke-width="1.7" stroke-linecap="round"/><rect x="3" y="14.5" width="18" height="4.5" rx="1.6" stroke="#FFBE0A" stroke-width="1.7"/><circle cx="7" cy="19" r="1.4" fill="#FFBE0A"/><circle cx="17" cy="19" r="1.4" fill="#FFBE0A"/></svg>
+      </span>
+      Test<b>DriveR</b>
+    </a>
+    <nav class="links" aria-label="Κύρια πλοήγηση">
+      <a href="#categories" data-i="nav.cat">Κατηγορίες</a>
+      <a href="#theory" data-i="nav.theory">Θεωρία & Σήματα</a>
+      <a href="#tests" data-i="nav.tests">Τεστ</a>
+      <a href="#app" data-i="nav.app">Εφαρμογή</a>
+    </nav>
+    <div class="nav-right">
+      <div class="seg" role="group" aria-label="Γλώσσα">
+        <button data-lang="el" aria-pressed="true">EL</button>
+        <button data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="icon-btn" id="theme" aria-label="Εναλλαγή θέματος" title="Θέμα">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>
+      </button>
+      <a class="btn btn-primary nav-desktop-only" href="#tests" data-i="nav.cta">Ξεκίνα δωρεάν</a>
+    </div>
+  </div>
+</header>
+
+<div id="top"></div>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow" data-i="hero.eyebrow">Από το 1989 · Θεωρητική εξέταση ΚΟΚ</span>
+      <h1 data-i="hero.h1">Πέρνα το δίπλωμα <span class="hl">με την πρώτη.</span></h1>
+      <p class="lede" data-i="hero.lede">Επίσημα ερωτηματολόγια, όλα τα σήματα του ΚΟΚ και ρεαλιστική προσομοίωση εξέτασης — για κάθε κατηγορία οχήματος. Χωρίς εγγραφή για να ξεκινήσεις.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#tests" data-i="hero.cta1">Δωρεάν δοκιμαστικό τεστ</a>
+        <a class="btn btn-ghost" href="#theory" data-i="hero.cta2">Δες τη θεωρία</a>
+      </div>
+      <p class="hero-note">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        <span data-i="hero.note">Ενημερωμένο με την τελευστική ύλη του Υπουργείου Μεταφορών</span>
+      </p>
+    </div>
+
+    <!-- LIVE QUIZ -->
+    <div class="quiz" id="quiz" aria-live="polite">
+      <div class="quiz-top">
+        <span class="dot"></span>
+        <span class="label" data-i="quiz.label">Δοκιμαστική εξέταση</span>
+        <span class="qnum" id="qnum">01 / 06</span>
+      </div>
+      <div class="quiz-progress"><i id="qbar" style="width:16%"></i></div>
+      <div class="quiz-body">
+        <div class="quiz-scene">
+          <div class="sign-stage" id="signStage"></div>
+          <div>
+            <div class="quiz-code" id="qcode">ΚΟΚ · ΣΗΜΑ</div>
+            <p class="quiz-q" id="qtext">—</p>
+          </div>
+        </div>
+        <div class="opts" id="opts"></div>
+        <div class="quiz-foot">
+          <div class="verdict" id="verdict"></div>
+          <button class="btn btn-dark next-btn" id="nextBtn" style="display:none" data-i="quiz.next">Επόμενη →</button>
+        </div>
+      </div>
+      <span class="quiz-score" id="score">Σκορ 0/0</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STRIP ===================== -->
+<div class="strip" aria-hidden="true">
+  <div class="strip-track" id="strip"></div>
+</div>
+
+<!-- ===================== STATS ===================== -->
+<section id="about">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow" data-i="stats.eyebrow">Γιατί TestDriveR</span>
+      <h2 data-i="stats.h2">35+ χρόνια δίπλα σε κάθε υποψήφιο οδηγό.</h2>
+    </div>
+    <div class="stats reveal">
+      <div class="stat"><div class="num">1989</div><div class="lbl" data-i="stats.s1">Στην υπηρεσία σας από</div></div>
+      <div class="stat"><div class="num" data-count="4200">0</div><div class="lbl" data-i="stats.s2">Επίσημες ερωτήσεις ΚΟΚ</div></div>
+      <div class="stat"><div class="num" data-count="320" data-suffix="+">0</div><div class="lbl" data-i="stats.s3">Σήματα & πινακίδες</div></div>
+      <div class="stat"><div class="num" data-count="94" data-suffix="%">0</div><div class="lbl" data-i="stats.s4">Επιτυχία στην α΄ προσπάθεια</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CATEGORIES ===================== -->
+<section id="categories">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow" data-i="cat.eyebrow">Κατηγορίες διπλώματος</span>
+      <h2 data-i="cat.h2">Διάλεξε την κατηγορία σου.</h2>
+      <p data-i="cat.p">Από το αυτοκίνητο και τη μηχανή μέχρι τα επαγγελματικά διπλώματα — έτοιμη ύλη και τεστ για την κάθε μία.</p>
+    </div>
+    <div class="cat-grid reveal" id="catGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== THEORY ===================== -->
+<section id="theory">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow" data-i="th.eyebrow">Θεωρία & σήματα</span>
+      <h2 data-i="th.h2">Μάθε τα σήματα, όχι απ' έξω — στα σοβαρά.</h2>
+      <p data-i="th.p">Κάθε πινακίδα με την επεξήγησή της, ομαδοποιημένη όπως ακριβώς στην εξέταση. Διάλεξε ενότητα.</p>
+    </div>
+    <div class="theory-grid reveal">
+      <div class="theory-tabs" role="tablist" id="thTabs"></div>
+      <div class="theory-panel" role="tabpanel" id="thPanel"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TESTS ===================== -->
+<section id="tests">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow" data-i="tt.eyebrow">Τρόποι εξάσκησης</span>
+      <h2 data-i="tt.h2">Τέσσερις τρόποι να είσαι έτοιμος.</h2>
+      <p data-i="tt.p">Από την πρώτη γνωριμία με την ύλη μέχρι την πιστή προσομοίωση της εξέτασης του Υπουργείου.</p>
+    </div>
+    <div class="tt-grid reveal" id="ttGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== FEATURES ===================== -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow" data-i="fe.eyebrow">Τα εργαλεία σου</span>
+      <h2 data-i="fe.h2">Φτιαγμένο για να περνάς, όχι απλώς να διαβάζεις.</h2>
+    </div>
+    <div class="feat-grid reveal" id="feGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== CTA / APP ===================== -->
+<section id="app">
+  <div class="wrap reveal">
+    <div class="cta-band">
+      <h2 data-i="cta.h2">Το επόμενο δίπλωμα ξεκινά τώρα — δωρεάν.</h2>
+      <p data-i="cta.p">Κάνε το πρώτο σου τεστ χωρίς εγγραφή. Πάρε την εφαρμογή για να συνεχίσεις την εξάσκηση όπου κι αν είσαι.</p>
+      <div class="row">
+        <a class="btn btn-primary" href="#quiz" data-i="cta.btn">Ξεκίνα δωρεάν τεστ</a>
+        <a class="store" href="#app" aria-label="Google Play">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 3l11 9-11 9V3z" fill="#FFBE0A"/><path d="M15 12l4-2.3-4-2.3M15 12l4 2.3-4 2.3" stroke="#fff" stroke-width="1.4" fill="none"/></svg>
+          <span><small data-i="cta.get">Κατέβασέ το στο</small><b>Google Play</b></span>
+        </a>
+        <a class="store" href="#app" aria-label="App Store">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M16.4 12.7c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.7-3.1.7-.6 0-1.6-.7-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.3 1 8.4.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.1-.8-2.2-3.2M14.3 6.3c.6-.7 1-1.7.9-2.7-.8 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6.9.1 1.8-.5 2.5-1.2"/></svg>
+          <span><small data-i="cta.get2">Διαθέσιμο στο</small><b>App Store</b></span>
+        </a>
+      </div>
+      <div class="lane"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="about fcol">
+        <a class="brand" href="#top">
+          <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-5.2A3 3 0 0 1 8.46 8h7.08a3 3 0 0 1 2.86 1.8L20 15" stroke="#FFBE0A" stroke-width="1.7" stroke-linecap="round"/><rect x="3" y="14.5" width="18" height="4.5" rx="1.6" stroke="#FFBE0A" stroke-width="1.7"/><circle cx="7" cy="19" r="1.4" fill="#FFBE0A"/><circle cx="17" cy="19" r="1.4" fill="#FFBE0A"/></svg></span>
+          Test<b>DriveR</b>
+        </a>
+        <p data-i="foot.about">Από το 1989 στο πλευρό των υποψηφίων οδηγών. Θεωρητική προετοιμασία για κάθε κατηγορία διπλώματος στην Ελλάδα.</p>
+      </div>
+      <div class="fcol">
+        <h4 data-i="foot.c1">Κατηγορίες</h4>
+        <a href="#categories">Αυτοκίνητο (B)</a>
+        <a href="#categories">Μοτοσικλέτα (A)</a>
+        <a href="#categories">Φορτηγό (C)</a>
+        <a href="#categories">Λεωφορείο (D)</a>
+        <a href="#categories">ΠΕΙ · ADR · ΤΑΞΙ</a>
+      </div>
+      <div class="fcol">
+        <h4 data-i="foot.c2">Εξάσκηση</h4>
+        <a href="#tests">Εύκολο Τεστ</a>
+        <a href="#tests">Test Drive</a>
+        <a href="#tests">Ενότητες</a>
+        <a href="#theory">Σήματα ΚΟΚ</a>
+      </div>
+      <div class="fcol">
+        <h4 data-i="foot.c3">Επικοινωνία</h4>
+        <a href="mailto:support@testdriver.gr">support@testdriver.gr</a>
+        <a href="#">Instagram</a>
+        <a href="#">Facebook</a>
+        <a href="#app">Εφαρμογή Android</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="yr"></span> TestDriveR.gr — <span data-i="foot.rights">Ανασχεδιασμός · concept demo</span></span>
+      <span data-i="foot.made">Φτιαγμένο για υποψήφιους οδηγούς 🚦</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ================= SIGN LIBRARY (inline SVG) ================= */
+const SIGNS = {
+  stop: `<svg viewBox="0 0 100 100"><polygon points="30,6 70,6 94,30 94,70 70,94 30,94 6,70 6,30" fill="#DC3A2F" stroke="#fff" stroke-width="4"/><text x="50" y="60" font-family="Arial" font-weight="800" font-size="26" fill="#fff" text-anchor="middle">STOP</text></svg>`,
+  yield: `<svg viewBox="0 0 100 100"><polygon points="50,90 6,12 94,12" fill="#fff" stroke="#DC3A2F" stroke-width="9"/></svg>`,
+  noentry: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#DC3A2F"/><rect x="20" y="42" width="60" height="16" rx="2" fill="#fff"/></svg>`,
+  speed50: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff"/><circle cx="50" cy="50" r="44" fill="none" stroke="#DC3A2F" stroke-width="10"/><text x="50" y="66" font-family="Arial" font-weight="800" font-size="42" fill="#17181C" text-anchor="middle">50</text></svg>`,
+  speed30: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff"/><circle cx="50" cy="50" r="44" fill="none" stroke="#DC3A2F" stroke-width="10"/><text x="50" y="66" font-family="Arial" font-weight="800" font-size="42" fill="#17181C" text-anchor="middle">30</text></svg>`,
+  noparking: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#2F63EB"/><circle cx="50" cy="50" r="44" fill="none" stroke="#DC3A2F" stroke-width="9"/><line x1="22" y1="22" x2="78" y2="78" stroke="#DC3A2F" stroke-width="9"/></svg>`,
+  priority: `<svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" transform="rotate(45 50 50)" fill="#FFCF33" stroke="#17181C" stroke-width="3"/><rect x="34" y="34" width="32" height="32" transform="rotate(45 50 50)" fill="#fff"/></svg>`,
+  roundabout: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#2F63EB"/><g fill="none" stroke="#fff" stroke-width="6"><path d="M50 30a20 20 0 1 1-17 10" stroke-linecap="round"/></g><polygon points="30,36 44,40 34,50" fill="#fff"/></svg>`,
+  children: `<svg viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" fill="#fff" stroke="#DC3A2F" stroke-width="8" stroke-linejoin="round"/><circle cx="42" cy="46" r="6" fill="#17181C"/><path d="M42 52v14M42 58l-7 5M42 58l7 4M42 66l-5 10M42 66l6 9" stroke="#17181C" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="62" cy="50" r="5" fill="#17181C"/><path d="M62 55v11M62 60l6 4M62 60l-6 3M62 66l-4 8M62 66l5 8" stroke="#17181C" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  bend: `<svg viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" fill="#fff" stroke="#DC3A2F" stroke-width="8" stroke-linejoin="round"/><path d="M42 78V52c0-10 16-10 16-22V38" fill="none" stroke="#17181C" stroke-width="7" stroke-linecap="round"/><polygon points="58,34 50,44 66,44" fill="#17181C"/></svg>`,
+  slippery: `<svg viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" fill="#fff" stroke="#DC3A2F" stroke-width="8" stroke-linejoin="round"/><rect x="40" y="40" width="20" height="30" rx="3" fill="#17181C"/><path d="M30 78c6-6 6-6 12 0M58 78c6-6 6-6 12 0" stroke="#17181C" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+  pedestrian: `<svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" rx="8" fill="#2F63EB"/><polygon points="50,20 78,72 22,72" fill="#fff"/><circle cx="50" cy="36" r="6" fill="#2F63EB"/><path d="M50 42v14l-8 12M50 56l8 12M50 46l-11 5M50 46l11 5" stroke="#2F63EB" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+  minspeed: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#2F63EB"/><text x="50" y="64" font-family="Arial" font-weight="800" font-size="38" fill="#fff" text-anchor="middle">30</text></svg>`,
+  oneway: `<svg viewBox="0 0 100 100"><rect x="10" y="34" width="80" height="32" rx="4" fill="#2F63EB"/><polygon points="24,50 60,50 60,42 80,50 60,58 60,50" fill="#fff"/></svg>`,
+  noovertake: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#DC3A2F" stroke-width="9"/><rect x="30" y="40" width="16" height="26" rx="3" fill="#17181C"/><rect x="54" y="40" width="16" height="26" rx="3" fill="#DC3A2F"/></svg>`,
+  crossing: `<svg viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" fill="#fff" stroke="#DC3A2F" stroke-width="8" stroke-linejoin="round"/><rect x="34" y="40" width="6" height="30" fill="#17181C"/><rect x="44" y="40" width="6" height="30" fill="#17181C"/><rect x="54" y="40" width="6" height="30" fill="#17181C"/><rect x="64" y="40" width="6" height="30" fill="#17181C"/></svg>`
+};
+
+/* ================= QUIZ DATA (EL/EN) ================= */
+const QUIZ = [
+  { sign:'stop', code:{el:'Ρ-2 · Ρυθμιστική', en:'R-2 · Regulatory'},
+    q:{el:'Φτάνεις σ’ αυτό το σήμα. Τι υποχρεούσαι να κάνεις;', en:'You reach this sign. What are you required to do?'},
+    a:{el:['Επιβραδύνω μόνο αν έρχεται όχημα','Ακινητοποιώ πλήρως το όχημα','Δίνω προτεραιότητα χωρίς στάση','Ηχώ και περνάω'],
+       en:['Slow down only if a car comes','Come to a complete stop','Yield without stopping','Honk and pass']}, correct:1,
+    why:{el:'Το STOP επιβάλλει υποχρεωτική πλήρη ακινητοποίηση πριν τη διασταύρωση.', en:'STOP requires a full, mandatory halt before the junction.'} },
+
+  { sign:'priority', code:{el:'Π-1 · Προτεραιότητα', en:'P-1 · Priority'},
+    q:{el:'Τι σημαίνει αυτό το κίτρινο σήμα;', en:'What does this yellow sign mean?'},
+    a:{el:['Οδός προτεραιότητας','Τέλος ορίου ταχύτητας','Απαγόρευση στάσης','Επικίνδυνη διασταύρωση'],
+       en:['Priority road','End of speed limit','No stopping','Dangerous junction']}, correct:0,
+    why:{el:'Ο κίτρινος ρόμβος δηλώνει ότι κινείσαι σε οδό προτεραιότητας.', en:'The yellow diamond marks that you are on a priority road.'} },
+
+  { sign:'children', code:{el:'Κ-16 · Κίνδυνος', en:'W-16 · Warning'},
+    q:{el:'Τι σε προειδοποιεί αυτό το τρίγωνο;', en:'What is this triangle warning you about?'},
+    a:{el:['Παιδική χαρά μπροστά','Σχολείο ή παιδιά στο δρόμο','Απαγορεύεται η είσοδος πεζών','Ζώνη κατοικίας'],
+       en:['Playground ahead','School or children on the road','No pedestrians allowed','Residential zone']}, correct:1,
+    why:{el:'Προειδοποιεί για συχνή παρουσία παιδιών — μείωσε ταχύτητα και ετοιμότητα.', en:'It warns of frequent children nearby — reduce speed and stay alert.'} },
+
+  { sign:'noentry', code:{el:'Ρ-7 · Απαγόρευση', en:'R-7 · Prohibitory'},
+    q:{el:'Επιτρέπεται να προχωρήσεις σε δρόμο με αυτό το σήμα;', en:'May you proceed onto a road with this sign?'},
+    a:{el:['Ναι, με χαμηλή ταχύτητα','Μόνο τα βράδια','Όχι, απαγορεύεται η είσοδος','Μόνο δίκυκλα'],
+       en:['Yes, at low speed','Only at night','No, entry is prohibited','Motorcycles only']}, correct:2,
+    why:{el:'Απαγορεύεται η είσοδος σε όλα τα οχήματα προς αυτή την κατεύθυνση.', en:'Entry is forbidden to all vehicles in that direction.'} },
+
+  { sign:'roundabout', code:{el:'Ρ-52 · Υποχρεωτική', en:'R-52 · Mandatory'},
+    q:{el:'Τι σου υποδεικνύει αυτό το μπλε σήμα;', en:'What does this blue sign instruct?'},
+    a:{el:['Προαιρετική κυκλική πορεία','Υποχρεωτική κυκλική πορεία','Απαγόρευση στροφής','Χώρος στάθμευσης'],
+       en:['Optional circular route','Compulsory roundabout','No turning','Parking area']}, correct:1,
+    why:{el:'Τα μπλε στρογγυλά σήματα δίνουν υποχρεωτική εντολή — εδώ, κυκλική πορεία.', en:'Blue round signs give a mandatory instruction — here, a roundabout.'} },
+
+  { sign:'noparking', code:{el:'Ρ-40 · Απαγόρευση', en:'R-40 · Prohibitory'},
+    q:{el:'Τι απαγορεύει αυτό το σήμα;', en:'What does this sign prohibit?'},
+    a:{el:['Τη στάθμευση','Τη στάση και τη στάθμευση','Το προσπέρασμα','Την είσοδο φορτηγών'],
+       en:['Parking','Stopping and parking','Overtaking','Truck entry']}, correct:0,
+    why:{el:'Απαγορεύει τη στάθμευση· η στιγμιαία στάση επιτρέπεται.', en:'It forbids parking; a momentary stop is allowed.'} }
+];
+
+/* ================= CATEGORIES ================= */
+const CATS = [
+  { c:'B', color:'#2F63EB', t:{el:'Αυτοκίνητο',en:'Car'}, d:{el:'Έως 3.500kg · το πιο δημοφιλές δίπλωμα',en:'Up to 3,500kg · the most common licence'} },
+  { c:'A', color:'#DC3A2F', t:{el:'Μοτοσικλέτα',en:'Motorcycle'}, d:{el:'A1 · A2 · A · όλες οι υποκατηγορίες',en:'A1 · A2 · A · all sub-categories'} },
+  { c:'C', color:'#159A55', t:{el:'Φορτηγό',en:'Truck'}, d:{el:'Άνω των 3.500kg · επαγγελματική χρήση',en:'Over 3,500kg · professional use'} },
+  { c:'D', color:'#7A4FE0', t:{el:'Λεωφορείο',en:'Bus'}, d:{el:'Μεταφορά επιβατών · λεωφορεία & πούλμαν',en:'Passenger transport · buses & coaches'} },
+  { c:'ΠΕΙ', color:'#E08A00', t:{el:'ΠΕΙ',en:'CPC'}, d:{el:'Πιστοποιητικό Επαγγελματικής Ικανότητας',en:'Certificate of Professional Competence'} },
+  { c:'ADR', color:'#C43B00', t:{el:'ADR',en:'ADR'}, d:{el:'Μεταφορά επικίνδυνων εμπορευμάτων',en:'Transport of dangerous goods'} },
+  { c:'TAXI', color:'#0E8FA8', t:{el:'ΤΑΞΙ',en:'Taxi'}, d:{el:'Ειδική άδεια οδήγησης Ε.Δ.Χ.',en:'Special taxi driving permit'} },
+  { c:'AM', color:'#5A6270', t:{el:'Μοτοποδήλατο',en:'Moped'}, d:{el:'Κατηγορία AM · από 15 ετών',en:'Category AM · from age 15'} }
+];
+
+/* ================= THEORY TABS ================= */
+const THEORY = [
+  { id:'warn', icon:'children', t:{el:'Σήματα κινδύνου',en:'Warning signs'},
+    d:{el:'Τριγωνικά με κόκκινο περίγραμμα. Σε προειδοποιούν για κίνδυνο μπροστά — δεν απαγορεύουν, ζητούν προσοχή.',en:'Red-bordered triangles. They warn of a hazard ahead — they don’t prohibit, they ask for attention.'},
+    signs:[['children',{el:'Παιδιά',en:'Children'},'Κ-16'],['bend',{el:'Επικίνδυνη στροφή',en:'Dangerous bend'},'Κ-1'],['slippery',{el:'Ολισθηρό οδόστρωμα',en:'Slippery road'},'Κ-12'],['crossing',{el:'Διάβαση πεζών',en:'Pedestrian crossing'},'Κ-15'],['yield',{el:'Παραχώρηση',en:'Give way'},'Ρ-1']] },
+  { id:'prohib', icon:'noentry', t:{el:'Απαγορευτικά',en:'Prohibitory'},
+    d:{el:'Στρογγυλά με κόκκινο δακτύλιο. Απαγορεύουν ή περιορίζουν μια ενέργεια — ισχύουν από το σημείο τοποθέτησης.',en:'Round with a red ring. They forbid or restrict an action — effective from where they stand.'},
+    signs:[['stop',{el:'Υποχρεωτική στάση',en:'Stop'},'Ρ-2'],['noentry',{el:'Απαγόρευση εισόδου',en:'No entry'},'Ρ-7'],['speed50',{el:'Όριο 50',en:'Limit 50'},'Ρ-32'],['noparking',{el:'Απαγόρευση στάθμευσης',en:'No parking'},'Ρ-40'],['noovertake',{el:'Απαγόρευση προσπεράσματος',en:'No overtaking'},'Ρ-27']] },
+  { id:'oblig', icon:'roundabout', t:{el:'Υποχρεωτικά',en:'Mandatory'},
+    d:{el:'Στρογγυλά, μπλε. Δίνουν θετική εντολή: κατεύθυνση, πορεία ή ελάχιστη ταχύτητα που πρέπει να ακολουθήσεις.',en:'Round and blue. They give a positive command: direction, path or minimum speed you must follow.'},
+    signs:[['roundabout',{el:'Κυκλική πορεία',en:'Roundabout'},'Ρ-52'],['minspeed',{el:'Ελάχιστη ταχύτητα',en:'Minimum speed'},'Ρ-56'],['pedestrian',{el:'Οδός πεζών',en:'Pedestrian road'},'Π-24']] },
+  { id:'prio', icon:'priority', t:{el:'Προτεραιότητας',en:'Priority'},
+    d:{el:'Ρυθμίζουν ποιος περνά πρώτος στις διασταυρώσεις — το πιο συχνό θέμα λαθών στην εξέταση.',en:'They govern who goes first at junctions — the most common source of exam mistakes.'},
+    signs:[['priority',{el:'Οδός προτεραιότητας',en:'Priority road'},'Π-1'],['yield',{el:'Παραχώρηση προτ/τας',en:'Give way'},'Ρ-1'],['stop',{el:'Υποχρεωτική στάση',en:'Stop'},'Ρ-2']] }
+];
+
+/* ================= TEST TYPES ================= */
+const TESTS = [
+  { icon:'children', tag:null, t:{el:'Εύκολο Τεστ',en:'Easy Test'},
+    p:{el:'Η πιο απλή αρχή: κάθε ερώτηση με δύο μόνο επιλογές. Ιδανικό για να χτίσεις βάση χωρίς άγχος.',en:'The gentlest start: every question with just two options. Perfect for building a base with no stress.'},
+    li:{el:['Δύο απαντήσεις ανά ερώτηση','Άμεση επεξήγηση σε κάθε λάθος','Χωρίς χρονόμετρο'],en:['Two answers per question','Instant explanation on every mistake','No timer']},
+    meta:{el:'Επίπεδο · Αρχάριος',en:'Level · Beginner'} },
+  { icon:'stop', tag:{el:'Επίσημο',en:'Official'}, feat:true, t:{el:'Test Drive',en:'Test Drive'},
+    p:{el:'Πιστή προσομοίωση της εξέτασης του Υπουργείου: 30 ερωτήσεις, χρόνος, όριο λαθών. Ακριβώς όπως τη μέρα Χ.',en:'A faithful simulation of the Ministry exam: 30 questions, a clock, an error limit. Exactly like the real day.'},
+    li:{el:['30 ερωτήσεις με χρονόμετρο','Βαθμολογία επιτυχία/αποτυχία','Ανάλυση σφαλμάτων στο τέλος'],en:['30 timed questions','Pass/fail scoring','Full mistake breakdown at the end']},
+    meta:{el:'Επίπεδο · Εξέταση',en:'Level · Exam'} },
+  { icon:'roundabout', tag:null, t:{el:'Ενότητες',en:'Units'},
+    p:{el:'Εξάσκηση θέμα-θέμα: σήματα, μηχανική, διασταυρώσεις, προτεραιότητες. Χτύπα ακριβώς εκεί που δυσκολεύεσαι.',en:'Practice topic by topic: signs, mechanics, junctions, priorities. Hit exactly where you struggle.'},
+    li:{el:['Χωρισμένο ανά κεφάλαιο ύλης','Επανάληψη στα αδύναμα σημεία','Πρόοδος ανά ενότητα'],en:['Split by syllabus chapter','Replay your weak spots','Per-unit progress']},
+    meta:{el:'Επίπεδο · Στοχευμένο',en:'Level · Targeted'} },
+  { icon:'priority', tag:null, t:{el:'Έτοιμα Τεστ',en:'Ready Tests'},
+    p:{el:'Ολόκληρα έτοιμα ερωτηματολόγια από την τράπεζα θεμάτων, για να δοκιμάζεσαι ξανά και ξανά.',en:'Whole ready-made papers from the question bank, so you can test yourself again and again.'},
+    li:{el:['Πλήρη σετ ερωτήσεων','Απεριόριστες επαναλήψεις','Ιστορικό βαθμολογιών'],en:['Complete question sets','Unlimited retries','Score history']},
+    meta:{el:'Επίπεδο · Εξάσκηση',en:'Level · Drill'} }
+];
+
+/* ================= FEATURES ================= */
+const FEATS = [
+  { icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/></svg>`, t:{el:'Παρακολούθηση προόδου',en:'Progress tracking'}, p:{el:'Δες ζωντανά το ποσοστό επιτυχίας σου, τα αδύναμα κεφάλαια και πόσο κοντά είσαι στην εξέταση.',en:'See your live success rate, weak chapters and how close you are to exam-ready.'} },
+  { icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`, t:{el:'Ορατότητα εκπαιδευτή',en:'Instructor visibility'}, p:{el:'Ο δάσκαλός σου μπορεί να βλέπει την πορεία σου και να στέλνει στοχευμένη εξάσκηση.',en:'Your instructor can follow your progress and assign targeted practice.'} },
+  { icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>`, t:{el:'Εφαρμογή για κινητό',en:'Mobile app'}, p:{el:'Συνέχισε την εξάσκηση offline στο κινητό — Android & iOS, με συγχρονισμό της προόδου.',en:'Keep practicing offline on your phone — Android & iOS, with progress sync.'} },
+  { icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`, t:{el:'Εκπαιδευτικά βίντεο',en:'Learning videos'}, p:{el:'Μηχανική οχήματος, διασταυρώσεις και κανόνες προτεραιότητας εξηγημένα με βίντεο.',en:'Vehicle mechanics, junctions and priority rules explained on video.'} },
+  { icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`, t:{el:'Χωρίς εγγραφή',en:'No sign-up needed'}, p:{el:'Ξεκίνα το πρώτο σου τεστ αμέσως. Λογαριασμό φτιάχνεις μόνο αν θες να κρατάς ιστορικό.',en:'Start your first test instantly. Create an account only if you want to keep history.'} },
+  { icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l7-5 7 5v8l-7 5-7-5z"/><path d="M9 12l2 2 4-4"/></svg>`, t:{el:'Πάντα ενημερωμένο',en:'Always up to date'}, p:{el:'Η ύλη ακολουθεί τις τελευταίες αλλαγές του Υπουργείου Μεταφορών — χωρίς να κάνεις τίποτα.',en:'The syllabus tracks the latest Ministry of Transport changes — with zero effort from you.'} }
+];
+
+/* ================= I18N STRINGS ================= */
+const I18N = {
+  'nav.cat':{el:'Κατηγορίες',en:'Categories'},'nav.theory':{el:'Θεωρία & Σήματα',en:'Theory & Signs'},'nav.tests':{el:'Τεστ',en:'Tests'},'nav.app':{el:'Εφαρμογή',en:'App'},'nav.cta':{el:'Ξεκίνα δωρεάν',en:'Start free'},
+  'hero.eyebrow':{el:'Από το 1989 · Θεωρητική εξέταση ΚΟΚ',en:'Since 1989 · Theory exam prep'},
+  'hero.h1':{el:'Πέρνα το δίπλωμα <span class="hl">με την πρώτη.</span>',en:'Pass your licence <span class="hl">on the first try.</span>'},
+  'hero.lede':{el:'Επίσημα ερωτηματολόγια, όλα τα σήματα του ΚΟΚ και ρεαλιστική προσομοίωση εξέτασης — για κάθε κατηγορία οχήματος. Χωρίς εγγραφή για να ξεκινήσεις.',en:'Official question banks, every road sign, and a realistic exam simulation — for every vehicle category. No sign-up to get started.'},
+  'hero.cta1':{el:'Δωρεάν δοκιμαστικό τεστ',en:'Free practice test'},'hero.cta2':{el:'Δες τη θεωρία',en:'Explore the theory'},
+  'hero.note':{el:'Ενημερωμένο με την τελευταία ύλη του Υπουργείου Μεταφορών',en:'Updated to the latest Ministry of Transport syllabus'},
+  'quiz.label':{el:'Δοκιμαστική εξέταση',en:'Practice exam'},'quiz.next':{el:'Επόμενη →',en:'Next →'},
+  'stats.eyebrow':{el:'Γιατί TestDriveR',en:'Why TestDriveR'},'stats.h2':{el:'35+ χρόνια δίπλα σε κάθε υποψήφιο οδηγό.',en:'35+ years beside every learner driver.'},
+  'stats.s1':{el:'Στην υπηρεσία σας από',en:'Serving drivers since'},'stats.s2':{el:'Επίσημες ερωτήσεις ΚΟΚ',en:'Official highway-code questions'},'stats.s3':{el:'Σήματα & πινακίδες',en:'Signs & road markings'},'stats.s4':{el:'Επιτυχία στην α΄ προσπάθεια',en:'First-attempt pass rate'},
+  'cat.eyebrow':{el:'Κατηγορίες διπλώματος',en:'Licence categories'},'cat.h2':{el:'Διάλεξε την κατηγορία σου.',en:'Choose your category.'},'cat.p':{el:'Από το αυτοκίνητο και τη μηχανή μέχρι τα επαγγελματικά διπλώματα — έτοιμη ύλη και τεστ για την κάθε μία.',en:'From car and motorcycle to professional licences — ready syllabus and tests for each one.'},
+  'th.eyebrow':{el:'Θεωρία & σήματα',en:'Theory & signs'},'th.h2':{el:'Μάθε τα σήματα, όχι απ’ έξω — στα σοβαρά.',en:'Learn the signs — really understand them.'},'th.p':{el:'Κάθε πινακίδα με την επεξήγησή της, ομαδοποιημένη όπως ακριβώς στην εξέταση. Διάλεξε ενότητα.',en:'Every sign with its meaning, grouped exactly like the exam. Pick a section.'},
+  'tt.eyebrow':{el:'Τρόποι εξάσκησης',en:'Ways to practice'},'tt.h2':{el:'Τέσσερις τρόποι να είσαι έτοιμος.',en:'Four ways to get ready.'},'tt.p':{el:'Από την πρώτη γνωριμία με την ύλη μέχρι την πιστή προσομοίωση της εξέτασης του Υπουργείου.',en:'From first contact with the material to a faithful simulation of the Ministry exam.'},
+  'fe.eyebrow':{el:'Τα εργαλεία σου',en:'Your toolkit'},'fe.h2':{el:'Φτιαγμένο για να περνάς, όχι απλώς να διαβάζεις.',en:'Built to make you pass, not just read.'},
+  'cta.h2':{el:'Το επόμενο δίπλωμα ξεκινά τώρα — δωρεάν.',en:'Your next licence starts now — free.'},'cta.p':{el:'Κάνε το πρώτο σου τεστ χωρίς εγγραφή. Πάρε την εφαρμογή για να συνεχίσεις την εξάσκηση όπου κι αν είσαι.',en:'Take your first test with no sign-up. Get the app to keep practicing wherever you are.'},'cta.btn':{el:'Ξεκίνα δωρεάν τεστ',en:'Start a free test'},'cta.get':{el:'Κατέβασέ το στο',en:'Get it on'},'cta.get2':{el:'Διαθέσιμο στο',en:'Download on the'},
+  'foot.about':{el:'Από το 1989 στο πλευρό των υποψηφίων οδηγών. Θεωρητική προετοιμασία για κάθε κατηγορία διπλώματος στην Ελλάδα.',en:'Beside learner drivers since 1989. Theory prep for every licence category in Greece.'},
+  'foot.c1':{el:'Κατηγορίες',en:'Categories'},'foot.c2':{el:'Εξάσκηση',en:'Practice'},'foot.c3':{el:'Επικοινωνία',en:'Contact'},
+  'foot.rights':{el:'Ανασχεδιασμός · concept demo',en:'Redesign · concept demo'},'foot.made':{el:'Φτιαγμένο για υποψήφιους οδηγούς 🚦',en:'Made for learner drivers 🚦'}
+};
+
+let LANG = 'el';
+
+/* ================= RENDERERS ================= */
+function renderCats(){
+  document.getElementById('catGrid').innerHTML = CATS.map(c=>`
+    <div class="cat" tabindex="0" role="button">
+      <div class="badge" style="background:${c.color}">${c.c}</div>
+      <h3>${c.t[LANG]}</h3>
+      <p>${c.d[LANG]}</p>
+      <span class="go">${LANG==='el'?'Εξάσκηση':'Practice'} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </div>`).join('');
+}
+
+let thActive = 0;
+function renderTheory(){
+  document.getElementById('thTabs').innerHTML = THEORY.map((t,i)=>`
+    <button role="tab" aria-selected="${i===thActive}" data-th="${i}">
+      <span class="ti">${SIGNS[t.icon]}</span>${t.t[LANG]}
+    </button>`).join('');
+  const t = THEORY[thActive];
+  document.getElementById('thPanel').innerHTML = `
+    <h3>${t.t[LANG]}</h3><p>${t.d[LANG]}</p>
+    <div class="signs">${t.signs.map(s=>`
+      <div class="sign-card">${SIGNS[s[0]]}<div class="sn">${s[1][LANG]}</div><div class="sc">${s[2]}</div></div>`).join('')}</div>`;
+  document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{thActive=+b.dataset.th;renderTheory();});
+}
+
+function renderTests(){
+  document.getElementById('ttGrid').innerHTML = TESTS.map(t=>`
+    <div class="tt${t.feat?' feat':''}">
+      ${t.tag?`<span class="tag">${t.tag[LANG]}</span>`:''}
+      <div class="tt-ico">${SIGNS[t.icon]}</div>
+      <h3>${t.t[LANG]}</h3>
+      <p>${t.p[LANG]}</p>
+      <ul>${t.li[LANG].map(l=>`<li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>${l}</li>`).join('')}</ul>
+      <div class="tt-foot"><span class="meta">${t.meta[LANG]}</span>
+        <a class="btn ${t.feat?'btn-primary':'btn-ghost'}" href="#quiz" style="padding:8px 16px;font-size:14px">${LANG==='el'?'Δοκίμασε':'Try it'}</a></div>
+    </div>`).join('');
+}
+
+function renderFeats(){
+  document.getElementById('feGrid').innerHTML = FEATS.map(f=>`
+    <div class="fcard"><div class="fi">${f.icon}</div><h3>${f.t[LANG]}</h3><p>${f.p[LANG]}</p></div>`).join('');
+}
+
+function renderStrip(){
+  const items = LANG==='el'
+    ? ['Σήματα ΚΟΚ','Προτεραιότητες','Μηχανική οχήματος','Διασταυρώσεις','Όρια ταχύτητας','Πρώτες βοήθειες','Ασφαλής οδήγηση','Πινακίδες']
+    : ['Road signs','Right of way','Vehicle mechanics','Junctions','Speed limits','First aid','Safe driving','Road markings'];
+  const row = items.map(i=>`<span>${i}</span>`).join('');
+  document.getElementById('strip').innerHTML = row + row;
+}
+
+/* ================= QUIZ LOGIC ================= */
+let qi = 0, score = 0, answered = 0;
+function loadQ(){
+  const item = QUIZ[qi];
+  document.getElementById('signStage').innerHTML = SIGNS[item.sign];
+  document.getElementById('qcode').textContent = item.code[LANG];
+  document.getElementById('qtext').textContent = item.q[LANG];
+  document.getElementById('qnum').textContent = String(qi+1).padStart(2,'0')+' / '+String(QUIZ.length).padStart(2,'0');
+  document.getElementById('qbar').style.width = ((qi+1)/QUIZ.length*100)+'%';
+  const keys = ['Α','Β','Γ','Δ'];
+  const opts = document.getElementById('opts');
+  opts.innerHTML = item.a[LANG].map((a,i)=>`
+    <button class="opt" data-i="${i}"><span class="key">${keys[i]}</span><span>${a}</span>
+      <svg class="mark-i" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" data-check><path d="M20 6L9 17l-5-5"/></svg></button>`).join('');
+  opts.querySelectorAll('.opt').forEach(b=>b.onclick=()=>choose(+b.dataset.i));
+  document.getElementById('verdict').className = 'verdict';
+  document.getElementById('nextBtn').style.display = 'none';
+}
+function choose(i){
+  const item = QUIZ[qi];
+  const opts = document.getElementById('opts').querySelectorAll('.opt');
+  opts.forEach((b,idx)=>{
+    b.disabled = true;
+    if(idx===item.correct) b.classList.add('correct');
+    else if(idx===i) b.classList.add('wrong');
+    const chk = b.querySelector('[data-check]');
+    if(idx===i && idx!==item.correct){ chk.innerHTML='<path d="M18 6L6 18M6 6l12 12"/>'; }
+  });
+  answered++;
+  const v = document.getElementById('verdict');
+  if(i===item.correct){
+    score++;
+    v.className = 'verdict ok show';
+    v.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span>${LANG==='el'?'Σωστά!':'Correct!'} <small>${item.why[LANG]}</small></span>`;
+  } else {
+    v.className = 'verdict no show';
+    v.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg><span>${LANG==='el'?'Λάθος.':'Not quite.'} <small>${item.why[LANG]}</small></span>`;
+  }
+  document.getElementById('score').textContent = (LANG==='el'?'Σκορ ':'Score ')+score+'/'+answered;
+  const nb = document.getElementById('nextBtn');
+  nb.style.display = 'inline-flex';
+  nb.textContent = qi < QUIZ.length-1 ? (LANG==='el'?'Επόμενη →':'Next →') : (LANG==='el'?'Ξανά από την αρχή ↺':'Restart ↺');
+}
+document.getElementById('nextBtn').onclick = ()=>{
+  qi = (qi+1) % QUIZ.length;
+  if(qi===0){ score=0; answered=0; document.getElementById('score').textContent=(LANG==='el'?'Σκορ ':'Score ')+'0/0'; }
+  loadQ();
+};
+
+/* ================= I18N APPLY ================= */
+function applyI18N(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i]').forEach(el=>{
+    const s = I18N[el.dataset.i];
+    if(s) el.innerHTML = s[LANG];
+  });
+  renderCats(); renderTheory(); renderTests(); renderFeats(); renderStrip(); loadQ();
+}
+document.querySelectorAll('[data-lang]').forEach(b=>{
+  b.onclick = ()=>{
+    LANG = b.dataset.lang;
+    document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed', x.dataset.lang===LANG));
+    applyI18N();
+  };
+});
+
+/* ================= THEME ================= */
+const themeBtn = document.getElementById('theme');
+themeBtn.onclick = ()=>{
+  const cur = document.documentElement.getAttribute('data-theme')
+    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light');
+  document.documentElement.setAttribute('data-theme', cur==='dark'?'light':'dark');
+};
+
+/* ================= COUNT-UP + REVEAL ================= */
+const io = new IntersectionObserver((es)=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('in');
+      e.target.querySelectorAll('[data-count]').forEach(n=>{
+        const to = +n.dataset.count, suf = n.dataset.suffix||'', t0=performance.now();
+        const step=(t)=>{ const p=Math.min((t-t0)/1100,1); const v=Math.floor((1-Math.pow(1-p,3))*to);
+          n.textContent = v.toLocaleString('el-GR')+suf; if(p<1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      });
+      io.unobserve(e.target);
+    }
+  });
+},{threshold:.2});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+document.getElementById('yr').textContent = new Date().getFullYear();
+applyI18N();
+</script>
